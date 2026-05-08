@@ -1,0 +1,17 @@
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+
+# Local publish and installer artifacts
+publish/
+*.zip
+*.msix
+*.appx
+
+# Runtime/user configuration
+appsettings.Development.json
+*.local.json
