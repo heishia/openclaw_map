@@ -15,3 +15,6 @@ publish/
 # Runtime/user configuration
 appsettings.Development.json
 *.local.json
+
+# Telegram runtime instance folders
+[0-9]*/
