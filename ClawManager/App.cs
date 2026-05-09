@@ -20,6 +20,8 @@ public class App : Application
 
 	private static readonly string ConfigPath = Path.Combine(UserConfigDirectory, "appsettings.json");
 
+	private static readonly string DefaultBasePath = Path.Combine(UserConfigDirectory, "Instances");
+
 	private static readonly JsonSerializerOptions JsonOptions = new JsonSerializerOptions
 	{
 		WriteIndented = true
@@ -51,6 +53,10 @@ public class App : Application
 		AppConfig? userConfig = LoadConfigFrom(ConfigPath);
 		if (userConfig == null)
 		{
+			if (string.IsNullOrWhiteSpace(config.BasePath))
+			{
+				config.BasePath = DefaultBasePath;
+			}
 			return config;
 		}
 		if (userConfig.InstanceCount > 0)
@@ -61,10 +67,14 @@ public class App : Application
 		{
 			config.RefreshIntervalSeconds = userConfig.RefreshIntervalSeconds;
 		}
-		config.BasePath = userConfig.BasePath ?? config.BasePath;
+		config.BasePath = string.IsNullOrWhiteSpace(userConfig.BasePath) ? config.BasePath : userConfig.BasePath;
 		config.CustomNames = userConfig.CustomNames ?? config.CustomNames;
 		config.ChatLinks = userConfig.ChatLinks ?? config.ChatLinks;
 		config.Vps = userConfig.Vps ?? config.Vps;
+		if (string.IsNullOrWhiteSpace(config.BasePath))
+		{
+			config.BasePath = DefaultBasePath;
+		}
 		return config;
 	}
 

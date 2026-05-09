@@ -56,6 +56,7 @@ public class MainViewModel : BaseViewModel
 			if (SetProperty(ref _isSettingUp, value, "IsSettingUp"))
 			{
 				OnPropertyChanged("SetupPanelVisible");
+				CommandManager.InvalidateRequerySuggested();
 			}
 		}
 	}
@@ -137,10 +138,19 @@ public class MainViewModel : BaseViewModel
 		};
 		_refreshTimer.Start();
 		RefreshAll();
+		if (NeedsSetup)
+		{
+			SetupMessage = "Telegram.exe가 없어 자동 셋업을 시작합니다.";
+			Dispatcher.CurrentDispatcher.BeginInvoke(new Action(RunSetup));
+		}
 	}
 
 	private async void RunSetup()
 	{
+		if (IsSettingUp)
+		{
+			return;
+		}
 		IsSettingUp = true;
 		Progress<(string, int)> progress = new Progress<(string, int)>(delegate((string Message, int Percent) report)
 		{
@@ -164,6 +174,7 @@ public class MainViewModel : BaseViewModel
 		finally
 		{
 			IsSettingUp = false;
+			CommandManager.InvalidateRequerySuggested();
 		}
 	}
 

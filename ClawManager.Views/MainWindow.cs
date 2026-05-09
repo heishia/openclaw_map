@@ -15,9 +15,6 @@ public class MainWindow : Window
 	private NodeViewModel? _nodeViewModel;
 	private Grid _instancesPage = null!;
 	private NodePage _nodePage = null!;
-	private bool _firstActivation = true;
-	private bool _launchingFromActivation;
-	private DateTime _lastActivationLaunch = DateTime.MinValue;
 	private WindowState _previousWindowState = WindowState.Normal;
 
 	public MainWindow()
@@ -48,17 +45,6 @@ public class MainWindow : Window
 		base.OnClosing(e);
 	}
 
-	protected override void OnActivated(EventArgs e)
-	{
-		base.OnActivated(e);
-		if (_firstActivation)
-		{
-			_firstActivation = false;
-			return;
-		}
-		BringRunningInstancesToFront();
-	}
-
 	protected override void OnStateChanged(EventArgs e)
 	{
 		base.OnStateChanged(e);
@@ -84,29 +70,17 @@ public class MainWindow : Window
 
 	private void BringRunningInstancesToFront()
 	{
-		if (_launchingFromActivation || DateTime.Now - _lastActivationLaunch < TimeSpan.FromMilliseconds(250))
-		{
-			return;
-		}
 		if (DataContext is not MainViewModel vm)
 		{
 			return;
 		}
-		_launchingFromActivation = true;
-		_lastActivationLaunch = DateTime.Now;
-		try
-		{
-			vm.BringRunningInstancesToFront();
-		}
-		finally
-		{
-			_launchingFromActivation = false;
-		}
+		vm.BringRunningInstancesToFront();
 	}
 
 	private void BuildLayout()
 	{
 		Grid root = new Grid { Margin = new Thickness(20) };
+		root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 		root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 		root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 		root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
@@ -141,12 +115,16 @@ public class MainWindow : Window
 		Grid.SetRow(buttons, 1);
 		root.Children.Add(buttons);
 
+		Border setupPanel = BuildSetupPanel();
+		Grid.SetRow(setupPanel, 2);
+		root.Children.Add(setupPanel);
+
 		_instancesPage = BuildInstancesPage();
-		Grid.SetRow(_instancesPage, 2);
+		Grid.SetRow(_instancesPage, 3);
 		root.Children.Add(_instancesPage);
 
 		_nodePage = new NodePage { Visibility = Visibility.Collapsed };
-		Grid.SetRow(_nodePage, 2);
+		Grid.SetRow(_nodePage, 3);
 		root.Children.Add(_nodePage);
 
 		TextBlock status = new TextBlock
@@ -157,9 +135,56 @@ public class MainWindow : Window
 			Margin = new Thickness(0, 12, 0, 0)
 		};
 		status.SetBinding(TextBlock.TextProperty, new Binding("StatusText"));
-		Grid.SetRow(status, 3);
+		Grid.SetRow(status, 4);
 		root.Children.Add(status);
 		Content = root;
+	}
+
+	private Border BuildSetupPanel()
+	{
+		Border panel = new Border
+		{
+			Background = Brush("#303048"),
+			CornerRadius = new CornerRadius(9),
+			Padding = new Thickness(14),
+			Margin = new Thickness(0, 0, 0, 12)
+		};
+		panel.SetBinding(UIElement.VisibilityProperty, new Binding("SetupPanelVisible") { Converter = new BooleanToVisibilityConverter() });
+
+		StackPanel stack = new StackPanel();
+		stack.Children.Add(new TextBlock
+		{
+			Text = "Telegram 실행 환경을 준비하는 중입니다.",
+			Foreground = Brushes.White,
+			FontWeight = FontWeights.Bold,
+			Margin = new Thickness(0, 0, 0, 6)
+		});
+		TextBlock message = new TextBlock
+		{
+			Foreground = Brush("#b9b8d0"),
+			FontSize = 12,
+			Margin = new Thickness(0, 0, 0, 8)
+		};
+		message.SetBinding(TextBlock.TextProperty, new Binding("SetupMessage"));
+		stack.Children.Add(message);
+
+		ProgressBar progress = new ProgressBar
+		{
+			Height = 8,
+			Minimum = 0,
+			Maximum = 100,
+			Foreground = Brush("#86b5ff"),
+			Background = Brush("#202039"),
+			Margin = new Thickness(0, 0, 0, 10)
+		};
+		progress.SetBinding(RangeBase.ValueProperty, new Binding("SetupProgress") { Mode = BindingMode.OneWay });
+		stack.Children.Add(progress);
+
+		Button setupButton = CommandButton("Setup Now", "SetupCommand", true);
+		setupButton.Height = 32;
+		stack.Children.Add(setupButton);
+		panel.Child = stack;
+		return panel;
 	}
 
 	private Grid BuildInstancesPage()

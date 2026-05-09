@@ -74,6 +74,7 @@ public class SetupService
 		string extractPath = Path.Combine(Path.GetTempPath(), "claw_telegram_extract");
 		try
 		{
+			Directory.CreateDirectory(basePath);
 			progress.Report(("Telegram Desktop 다운로드 중...", 5));
 			using HttpClient http = new HttpClient
 			{
@@ -111,7 +112,8 @@ public class SetupService
 				Directory.Delete(extractPath, recursive: true);
 			}
 			ZipFile.ExtractToDirectory(zipPath, extractPath);
-			string directoryName = Path.GetDirectoryName(Directory.GetFiles(extractPath, "Telegram.exe", SearchOption.AllDirectories).FirstOrDefault() ?? throw new FileNotFoundException("다운로드된 파일에서 Telegram.exe를 찾을 수 없습니다."));
+			string telegramExe = Directory.GetFiles(extractPath, "Telegram.exe", SearchOption.AllDirectories).FirstOrDefault() ?? throw new FileNotFoundException("다운로드된 파일에서 Telegram.exe를 찾을 수 없습니다.");
+			string directoryName = Path.GetDirectoryName(telegramExe) ?? throw new DirectoryNotFoundException("Telegram.exe 폴더를 찾을 수 없습니다.");
 			for (int i = 1; i <= instanceCount; i++)
 			{
 				ct.ThrowIfCancellationRequested();
